@@ -246,10 +246,22 @@ export class PrivateDsersProvider implements ImportProvider {
       );
     }
     if (this.hasReason(importPayload, "PRODUCT_STATUS_NOT_ONSELLING")) {
+      let aeHint = "";
+      try {
+        const authCheck = await this.checkAliExpressAuth();
+        if (authCheck.all_expired) {
+          aeHint =
+            " IMPORTANT: Your AliExpress authorization has expired. This is the most likely cause — " +
+            "DSers cannot verify product availability without a valid AE connection. " +
+            "RECOVERY: Ask the user to re-authorize AliExpress in the DSers dashboard " +
+            "(DSers → Settings → AliExpress → Re-authorize), then retry the import. " +
+            "The product is probably still available on AliExpress.";
+        }
+      } catch { /* ignore auth check failure */ }
       throw new Error(
-        "The supplier product cannot be imported — DSers reports PRODUCT_STATUS_NOT_ONSELLING. " +
-        "The product is likely delisted, off-shelf, or unavailable in the selected country/region. " +
-        "Try verifying the product URL in a browser, or use a different product.",
+        "The supplier product cannot be imported — DSers reports PRODUCT_STATUS_NOT_ONSELLING." +
+        (aeHint || " The product may be delisted, off-shelf, or unavailable in the selected country/region. " +
+        "Try verifying the product URL in a browser, or use a different product."),
       );
     }
     const alreadyExists = this.hasReason(
