@@ -1,6 +1,6 @@
 # DSers MCP Product — Automate Dropshipping AI tools/AliExpress to Shopify & Wix Import
 
-[![SafeSkill 92/100](https://img.shields.io/badge/SafeSkill-92%2F100)](https://safeskill.dev/scan/lofder-dsers-mcp-product)
+[![SafeSkill](https://img.shields.io/badge/SafeSkill-92%2F100-brightgreen)](https://safeskill.dev/scan/@lofder/dsers-mcp-product)
 [![Smithery](https://smithery.ai/badge/@dsersx/product-mcp)](https://smithery.ai/server/@dsersx/product-mcp)
 [![npm](https://img.shields.io/npm/v/@lofder/dsers-mcp-product)](https://www.npmjs.com/package/@lofder/dsers-mcp-product)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-blue)](https://registry.modelcontextprotocol.io/servers/io.github.lofder/dsers-mcp-product)
