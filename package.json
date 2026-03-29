@@ -1,6 +1,6 @@
 {
   "name": "@lofder/dsers-mcp-product",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "type": "module",
   "mcpName": "io.github.lofder/dsers-mcp-product",
   "description": "MCP server to automate DSers product import from AliExpress/Alibaba/Accio to Shopify & Wix",
@@ -47,7 +47,6 @@
     "@types/react": "^19.2.14",
     "mcp-handler": "^1.1.0",
     "next": "^16.1.7",
-    "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.2"
   },
