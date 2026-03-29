@@ -91,6 +91,18 @@ const DSERS_REASON_MAP: Record<string, AgentError> = {
 
 const MESSAGE_PATTERNS: [RegExp, AgentError][] = [
   [
+    /push_blocked_by_missing_shipping_profile|must specify which profile/i,
+    {
+      summary: "Shipping profile selection required",
+      cause:
+        "The Shopify store has multiple shipping profiles and none was specified. " +
+        "The user must choose which profile to use for this push.",
+      action:
+        "Show the user the available profiles from the error response (available_profiles). " +
+        "Then retry dsers_store_push with shipping_profile_name in push_options_json.",
+    },
+  ],
+  [
     /Cannot push to store.*do not support product push/i,
     {
       summary: "Store does not support product push",

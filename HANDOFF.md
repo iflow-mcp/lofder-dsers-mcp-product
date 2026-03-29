@@ -5,7 +5,7 @@
 **名称**: `@lofder/dsers-mcp-product`
 **仓库**: https://github.com/lofder/dsers-mcp-product
 **npm**: https://www.npmjs.com/package/@lofder/dsers-mcp-product
-**当前版本**: 1.3.3
+**当前版本**: 1.3.4
 **工作区**: `/Users/zhaoyuhang/Desktop/project0130/dsers-mcp-product`
 
 ## 这是什么
@@ -96,6 +96,12 @@ app/                    # Vercel 部署用（仅 git，不进 npm 包）
 
 ## 版本历史
 
+### v1.3.4 — Push 确认清单 + Shipping Profile 多选阻断
+- `instructions.ts` 新增 PUSH CONFIRMATION 和 SHIPPING PROFILES 指令段，要求 agent 推送前展示确认清单并等待用户确认
+- `attachStoreShippingProfile` 单 profile 自动选择；多 profile 未指定时抛结构化阻断错误（含 `available_profiles` + `fix_options`）
+- `error-map.ts` 新增 `push_blocked_by_missing_shipping_profile` 错误映射
+- 移除 `isChecked` fallback 逻辑，不再依赖不可靠的"默认"标记
+
 ### v1.3.3 — Push 加固 + 自定义域名店铺修复
 - `coerceNumericId` nullish 输入返回空字符串，防止 undefined 泄入 push payload
 - `buildPushArguments` 入口校验 importItemId/storeRef 非空
@@ -136,7 +142,7 @@ app/                    # Vercel 部署用（仅 git，不进 npm 包）
 |------|------|
 | 代码行数 | src/ ~14,000 + test/ ~2,000 |
 | 单元测试 | 195 |
-| 总 commit | 76+ |
+| 总 commit | 77+ |
 
 ## 构建 & 测试
 

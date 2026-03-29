@@ -818,15 +818,36 @@ export class PrivateDsersProvider implements ImportProvider {
         }
       }
 
-      if (!profileItems) {
-        for (const profile of rawProfiles) {
-          if (profile.isChecked) {
-            profileItems = extractProfileGids(profile, targetKey);
-            break;
-          }
-        }
+      if (!profileItems && rawProfiles.length === 1) {
+        profileItems = extractProfileGids(rawProfiles[0], targetKey);
+        if (profileItems)
+          warnings.push(
+            `Auto-selected the only available shipping profile: '${rawProfiles[0].name ?? "unnamed"}'.`,
+          );
+      }
+
+      if (!profileItems && rawProfiles.length > 1) {
+        const available = rawProfiles.map((p: any) => p.name ?? "unnamed");
+        const structured: Record<string, any> = {
+          error: "push_blocked_by_missing_shipping_profile",
+          blocked: [
+            `Shopify store '${storeName}' has ${rawProfiles.length} shipping profiles. ` +
+            `You must specify which profile to use via shipping_profile_name in push_options_json.`,
+          ],
+          available_profiles: available,
+          fix_options: available.map((name: string) => ({
+            action: "dsers_store_push",
+            params: {
+              job_id: "{{job_id}}",
+              push_options_json: JSON.stringify({ shipping_profile_name: name }),
+            },
+            description: `Use '${name}' shipping profile`,
+          })),
+        };
+        throw Object.assign(new Error(JSON.stringify(structured)), { _structured: structured });
       }
     } catch (profileErr: unknown) {
+      if ((profileErr as any)?._structured) throw profileErr;
       warnings.push(`Could not query Shopify delivery profiles: ${profileErr instanceof Error ? profileErr.message : "unknown error"}`);
     }
 
