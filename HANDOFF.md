@@ -5,7 +5,7 @@
 **名称**: `@lofder/dsers-mcp-product`
 **仓库**: https://github.com/lofder/dsers-mcp-product
 **npm**: https://www.npmjs.com/package/@lofder/dsers-mcp-product
-**当前版本**: 1.3.4
+**当前版本**: 1.3.5
 **工作区**: `/Users/zhaoyuhang/Desktop/project0130/dsers-mcp-product`
 
 ## 这是什么
@@ -96,6 +96,9 @@ app/                    # Vercel 部署用（仅 git，不进 npm 包）
 
 ## 版本历史
 
+### v1.3.5 — Token 热加载顺序修复
+- `getSession()` 将 tokenReloader 检查提到 TTL 缓存检查之前，修复用户重新登录新账号后旧 session 仍在 TTL 内导致 token 文件变化不被检测的问题
+
 ### v1.3.4 — Push 确认清单 + Shipping Profile 多选阻断
 - `instructions.ts` 新增 PUSH CONFIRMATION 和 SHIPPING PROFILES 指令段，要求 agent 推送前展示确认清单并等待用户确认
 - `attachStoreShippingProfile` 单 profile 自动选择；多 profile 未指定时抛结构化阻断错误（含 `available_profiles` + `fix_options`）
@@ -142,7 +145,7 @@ app/                    # Vercel 部署用（仅 git，不进 npm 包）
 |------|------|
 | 代码行数 | src/ ~14,000 + test/ ~2,000 |
 | 单元测试 | 195 |
-| 总 commit | 77+ |
+| 总 commit | 78+ |
 
 ## 构建 & 测试
 

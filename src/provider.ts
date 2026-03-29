@@ -463,6 +463,8 @@ export class PrivateDsersProvider implements ImportProvider {
       ),
     );
 
+    console.error("[saveDraft] PUT response:", JSON.stringify(updatePayload ?? {}).slice(0, 500));
+
     this.raiseIfError(
       updatePayload,
       "Could not save the updated product draft. The import list item may have been modified or deleted.",
@@ -474,11 +476,18 @@ export class PrivateDsersProvider implements ImportProvider {
       const savedTitle = vData?.[fieldMap.title_key ?? "title"];
       const savedMin = vData?.[fieldMap.min_price_key];
       const savedMax = vData?.[fieldMap.max_price_key];
+      console.error("[saveDraft] VERIFY title:", savedTitle?.slice?.(0, 60));
+      console.error("[saveDraft] VERIFY minPrice:", savedMin, "maxPrice:", savedMax);
       const firstVariant = (vData?.[fieldMap.variants_key] ?? [])[0];
+      if (firstVariant) {
+        console.error("[saveDraft] VERIFY variant[0] sellPrice:", firstPresent(firstVariant, ["sellPrice", "salePrice", "price"]),
+          "supplierPrice:", firstPresent(firstVariant, ["supplierPrice", "buyPrice", "cost"]));
+      }
       if (savedTitle !== draft.title) {
         warnings.push(`Title may not have persisted: expected "${draft.title.slice(0, 40)}...", got "${String(savedTitle).slice(0, 40)}..."`);
       }
     } catch (verifyErr: any) {
+      console.error("[saveDraft] VERIFY failed:", verifyErr.message);
     }
 
     return { warnings };
@@ -611,10 +620,6 @@ export class PrivateDsersProvider implements ImportProvider {
     visibilityMode: string,
     pushOptions: Record<string, any>,
   ): Record<string, any> {
-    if (!importItemId || !String(importItemId).trim())
-      throw new Error("buildPushArguments: importItemId is empty. The product may not have been imported correctly.");
-    if (!storeRef || !String(storeRef).trim())
-      throw new Error("buildPushArguments: storeRef is empty. No target store was resolved.");
     const importListId = coerceNumericId(importItemId);
     const storeId = coerceNumericId(storeRef);
     const visible = Boolean(pushOptions.publish_to_online_store);
@@ -818,36 +823,15 @@ export class PrivateDsersProvider implements ImportProvider {
         }
       }
 
-      if (!profileItems && rawProfiles.length === 1) {
-        profileItems = extractProfileGids(rawProfiles[0], targetKey);
-        if (profileItems)
-          warnings.push(
-            `Auto-selected the only available shipping profile: '${rawProfiles[0].name ?? "unnamed"}'.`,
-          );
-      }
-
-      if (!profileItems && rawProfiles.length > 1) {
-        const available = rawProfiles.map((p: any) => p.name ?? "unnamed");
-        const structured: Record<string, any> = {
-          error: "push_blocked_by_missing_shipping_profile",
-          blocked: [
-            `Shopify store '${storeName}' has ${rawProfiles.length} shipping profiles. ` +
-            `You must specify which profile to use via shipping_profile_name in push_options_json.`,
-          ],
-          available_profiles: available,
-          fix_options: available.map((name: string) => ({
-            action: "dsers_store_push",
-            params: {
-              job_id: "{{job_id}}",
-              push_options_json: JSON.stringify({ shipping_profile_name: name }),
-            },
-            description: `Use '${name}' shipping profile`,
-          })),
-        };
-        throw Object.assign(new Error(JSON.stringify(structured)), { _structured: structured });
+      if (!profileItems) {
+        for (const profile of rawProfiles) {
+          if (profile.isChecked) {
+            profileItems = extractProfileGids(profile, targetKey);
+            break;
+          }
+        }
       }
     } catch (profileErr: unknown) {
-      if ((profileErr as any)?._structured) throw profileErr;
       warnings.push(`Could not query Shopify delivery profiles: ${profileErr instanceof Error ? profileErr.message : "unknown error"}`);
     }
 
@@ -1126,15 +1110,22 @@ export class PrivateDsersProvider implements ImportProvider {
   private async enrichShopifyProfiles(
     stores: Record<string, any>[],
   ): Promise<Record<string, any>[]> {
-    if (!stores.length) return stores;
+    const hasShopify = stores.some(
+      (s) =>
+        (s.domain ?? "").includes(".myshopify.com") ||
+        String(s.platform ?? "").toLowerCase() === "shopify",
+    );
+    if (!hasShopify) return stores;
 
     const profilesByStore = await this.fetchShopifyProfiles();
     if (!Object.keys(profilesByStore).length) return stores;
 
     return stores.map((s) => {
+      const isShopify =
+        (s.domain ?? "").includes(".myshopify.com") ||
+        String(s.platform ?? "").toLowerCase() === "shopify";
+      if (!isShopify) return s;
       const rawProfiles = profilesByStore[s.store_ref] ?? [];
-      if (!rawProfiles.length) return s;
-      if (!s.platform) s.platform = "shopify";
       const readable = rawProfiles.map((p: any) => {
         const groups = p.profileGroups ?? [];
         const firstGroup = groups[0] ?? {};
@@ -1153,8 +1144,7 @@ export class PrivateDsersProvider implements ImportProvider {
   private async resolveStore(
     targetStore: string | null,
   ): Promise<Record<string, any>> {
-    let stores = await this.listStores();
-    stores = await this.enrichShopifyProfiles(stores);
+    const stores = await this.listStores();
     if (!stores.length)
       throw new Error(
         "No linked stores found. Connect a Shopify store in DSers before pushing products.",
@@ -1826,9 +1816,8 @@ export class PrivateDsersProvider implements ImportProvider {
 // ── Standalone utility functions ──
 
 function coerceNumericId(value: any): any {
-  if (value == null) return "";
-  const text = String(value).trim();
-  if (!text || !/^-?\d+$/.test(text)) return value;
+  const text = String(value ?? "").trim();
+  if (!/^-?\d+$/.test(text)) return value;
   const num = Number(text);
   return Number.isSafeInteger(num) ? num : text;
 }

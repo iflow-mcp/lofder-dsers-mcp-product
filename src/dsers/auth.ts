@@ -27,10 +27,6 @@ export class DSersAuth {
   }
 
   async getSession(): Promise<[string, string]> {
-    if (this.sessionId && Date.now() - this.fetchedAt < SESSION_TTL) {
-      return [this.sessionId, this.state ?? ""];
-    }
-
     if (this.config.tokenReloader) {
       const fresh = this.config.tokenReloader();
       if (fresh?.session_id && fresh.session_id !== this.sessionId) {
@@ -39,6 +35,10 @@ export class DSersAuth {
         this.fetchedAt = Date.now();
         return [this.sessionId, this.state];
       }
+    }
+
+    if (this.sessionId && Date.now() - this.fetchedAt < SESSION_TTL) {
+      return [this.sessionId, this.state ?? ""];
     }
 
     const cached = this.readCache();
