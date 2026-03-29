@@ -16,3 +16,4 @@ next-env.d.ts
 .dsers-mcp/
 credentials
 *.mcpb
+HANDOFF.md
