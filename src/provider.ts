@@ -1125,22 +1125,13 @@ export class PrivateDsersProvider implements ImportProvider {
   private async enrichShopifyProfiles(
     stores: Record<string, any>[],
   ): Promise<Record<string, any>[]> {
-    const hasShopify = stores.some(
-      (s) =>
-        (s.domain ?? "").includes(".myshopify.com") ||
-        String(s.platform ?? "").toLowerCase() === "shopify",
-    );
-    if (!hasShopify) return stores;
-
+    if (!stores.length) return stores;
     const profilesByStore = await this.fetchShopifyProfiles();
     if (!Object.keys(profilesByStore).length) return stores;
-
     return stores.map((s) => {
-      const isShopify =
-        (s.domain ?? "").includes(".myshopify.com") ||
-        String(s.platform ?? "").toLowerCase() === "shopify";
-      if (!isShopify) return s;
       const rawProfiles = profilesByStore[s.store_ref] ?? [];
+      if (!rawProfiles.length) return s;
+      if (!s.platform) s.platform = "shopify";
       const readable = rawProfiles.map((p: any) => {
         const groups = p.profileGroups ?? [];
         const firstGroup = groups[0] ?? {};
@@ -1159,7 +1150,8 @@ export class PrivateDsersProvider implements ImportProvider {
   private async resolveStore(
     targetStore: string | null,
   ): Promise<Record<string, any>> {
-    const stores = await this.listStores();
+    let stores = await this.listStores();
+    stores = await this.enrichShopifyProfiles(stores);
     if (!stores.length)
       throw new Error(
         "No linked stores found. Connect a Shopify store in DSers before pushing products.",
@@ -1831,8 +1823,9 @@ export class PrivateDsersProvider implements ImportProvider {
 // ── Standalone utility functions ──
 
 function coerceNumericId(value: any): any {
-  const text = String(value ?? "").trim();
-  if (!/^-?\d+$/.test(text)) return value;
+  if (value == null) return "";
+  const text = String(value).trim();
+  if (!text || !/^-?\d+$/.test(text)) return value;
   const num = Number(text);
   return Number.isSafeInteger(num) ? num : text;
 }
